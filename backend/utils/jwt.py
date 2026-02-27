@@ -1,0 +1,33 @@
+from datetime import datetime, timedelta
+from jose import jwt, JWTError
+from fastapi import HTTPException, Depends
+from fastapi.security import OAuth2PasswordBearer
+
+SECRET_KEY = "SMARTVOTE_SUPER_SECRET"
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+def create_access_token(data: dict):
+    to_encode = data.copy()
+    expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+def verify_token(token: str = Depends(oauth2_scheme)):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        return payload
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+
+def voter_only(user=Depends(verify_token)):
+    if user.get("role") != "voter":
+        raise HTTPException(status_code=403, detail="Voter access only")
+    return user
+
+def admin_only(user=Depends(verify_token)):
+    if user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Admin access only")
+    return user

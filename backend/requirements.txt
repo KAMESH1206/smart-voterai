@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+opencv-python
+# face-recognition  # Requires dlib which needs C++ build tools; install separately if needed
+pytesseract
+pillow
+numpy
+python-jose
+passlib
